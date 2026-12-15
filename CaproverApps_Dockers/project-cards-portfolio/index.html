@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <link rel="icon" href="https://www.sdk-csd.ch/admin/data/files/member/image/25/LOGO_logo_big.jpg?lm=1569939977" type="image/x-icon">
+  <title>Loading…</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2/dist/tailwind.min.css" rel="stylesheet">
+</head>
+<body class="flex flex-col min-h-screen bg-gray-100">
+
+  <!-- Main content -->
+  <main class="flex-grow p-6">
+    <h1 id="page-heading" class="text-4xl font-bold mb-8 text-center">Loading…</h1>
+    <div id="items"
+         class="grid gap-6
+                grid-cols-1
+                sm:grid-cols-2
+                md:grid-cols-3
+                lg:grid-cols-4
+                xl:grid-cols-5">
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t py-4 text-center">
+    <p class="text-sm text-gray-600">
+      &copy; Luca Gastaldi <span id="year"></span>
+    </p>
+  </footer>
+
+  <script>
+    const DEFAULT_IMAGE = 'https://www.svgrepo.com/show/508699/landscape-placeholder.svg';
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Fetch config and render page
+    fetch('config.json')
+      .then(r => r.json())
+      .then(data => {
+        // Apply page title and heading
+        document.title = data.pageTitle;
+        document.getElementById('page-heading').textContent = data.pageHeading;
+
+        const container = document.getElementById('items');
+        data.items.forEach(item => {
+          // link wrapper for the whole card
+          const linkWrapper = document.createElement('a');
+          linkWrapper.href = item.link;
+          linkWrapper.target = "_blank";
+          linkWrapper.rel = "noopener noreferrer";
+
+          // card container
+          const card = document.createElement('div');
+          card.className =
+            'bg-white rounded-lg shadow hover:shadow-lg overflow-hidden transition-transform transform hover:-translate-y-1';
+
+          // image wrapper with responsive max 500x500 size, white background, flex centering
+          const imgWrapper = document.createElement('div');
+          imgWrapper.style.maxWidth = '500px';
+          imgWrapper.style.width = '100%';
+          imgWrapper.style.aspectRatio = '1 / 1';
+          imgWrapper.style.backgroundColor = 'white';
+          imgWrapper.style.display = 'flex';
+          imgWrapper.style.justifyContent = 'center';
+          imgWrapper.style.alignItems = 'center';
+          imgWrapper.style.overflow = 'hidden';
+
+          // actual image element
+          const img = document.createElement('img');
+          const src = (item.image && item.image.trim() !== '')
+                      ? item.image.trim()
+                      : DEFAULT_IMAGE;
+          img.src = src;
+          img.alt = item.name;
+          // Scale image to fit within container, keep aspect ratio, center it
+          img.style.maxWidth = '100%';
+          img.style.maxHeight = '100%';
+          img.style.objectFit = 'contain';
+          img.style.backgroundColor = 'white';
+
+          // Zoom in small images a bit after load
+          img.onload = () => {
+            const minDimension = Math.min(img.naturalWidth, img.naturalHeight);
+            const containerSize = 500; // px
+
+            if (minDimension < containerSize / 2) {
+              // Calculate scale factor to zoom in small images (max scale 2x)
+              // Example: if minDimension=200, scale = 500/200=2.5 capped at 2
+              let scale = containerSize / minDimension;
+              if (scale > 2) scale = 2;
+              img.style.transformOrigin = 'center center';
+              img.style.transform = `scale(${scale})`;
+            } else {
+              img.style.transform = 'none';
+            }
+          };
+
+          imgWrapper.appendChild(img);
+
+          // build title/body
+          const body = document.createElement('div');
+          body.className = 'p-4';
+          const title = document.createElement('div');
+          title.textContent = item.name;
+          title.className = 'text-xl font-semibold text-blue-600';
+          body.appendChild(title);
+
+          // assemble card
+          card.appendChild(imgWrapper);
+          card.appendChild(body);
+          linkWrapper.appendChild(card);
+          container.appendChild(linkWrapper);
+        });
+      })
+      .catch(() => {
+        document.getElementById('items').textContent = 'Failed to load items.';
+      });
+  </script>  
+</body>
+</html>
